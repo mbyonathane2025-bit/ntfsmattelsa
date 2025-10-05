@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>COIN EU — Marketplace NFT de Prendas (demo local)</title>
+<meta name="description" content="Simulador de marketplace NFT de prendas — VIP, prendas digitales y descuentos. Demo 100% local." />
+<style>
+  :root{
+    --bg:#f6f7f8;
+    --card:#ffffff;
+    --accent:#111827;   /* oscuro tipo e-commerce */
+    --accent-2:#00558F; /* azul marca */
+    --muted:#6b7280;
+    --glass: rgba(255,255,255,0.8);
+    --success:#10b981;
+    --danger:#ef4444;
+    --shadow: 0 6px 18px rgba(16,24,40,0.06);
+  }
+  *{box-sizing:border-box}
+  body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial; margin:0; background:linear-gradient(180deg,#fbfcfd,#f6f7f8); color:var(--accent); -webkit-font-smoothing:antialiased;}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;background:linear-gradient(90deg,var(--accent-2), #0b4f66); color:white;}
+  header .brand{display:flex;gap:12px;align-items:center}
+  header .brand h1{margin:0;font-size:18px;letter-spacing:0.4px}
+  header .actions{display:flex;gap:8px;align-items:center}
+  header button{background:transparent;border:1px solid rgba(255,255,255,0.18);color:white;padding:8px 10px;border-radius:8px;cursor:pointer}
+  .wrap{max-width:1200px;margin:20px auto;padding:0 16px;}
+  .hero{display:flex;gap:20px;align-items:center;margin-bottom:18px}
+  .hero .left{flex:1}
+  .hero h2{margin:0;font-size:22px}
+  .hero p{margin:6px 0;color:var(--muted)}
+  .searchbar{display:flex;gap:8px;margin-top:12px}
+  .searchbar input, .searchbar select{padding:10px;border-radius:10px;border:1px solid #e6edf3;flex:1}
+  .main{display:grid;grid-template-columns:260px 1fr 320px;gap:16px}
+  @media(max-width:980px){ .main{grid-template-columns:1fr} .aside-right{order:3} }
+  .card{background:var(--card);border-radius:12px;padding:12px;box-shadow:var(--shadow)}
+  nav .filter-title{font-weight:700;margin-bottom:8px}
+  .collection{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+  .product{border-radius:10px;overflow:hidden;border:1px solid #eef2f6;background:white;display:flex;flex-direction:column}
+  .media{height:260px;background:#f8fafc;display:flex;align-items:center;justify-content:center;position:relative}
+  .media img{max-width:100%;max-height:100%;object-fit:cover}
+  .prod-body{padding:12px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .prod-title{font-weight:700}
+  .muted{color:var(--muted);font-size:13px}
+  .price{font-weight:700;color:var(--accent-2)}
+  .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{background:#f1f5f9;border-radius:999px;padding:4px 8px;font-size:12px;color:#0f172a}
+  .controls{display:flex;gap:8px;margin-top:8px}
+  button.primary{background:var(--accent-2);color:white;border:0;padding:8px 10px;border-radius:8px;cursor:pointer}
+  button.ghost{background:transparent;border:1px solid #e6edf3;padding:8px 10px;border-radius:8px;cursor:pointer}
+  .aside-right{display:flex;flex-direction:column;gap:12px}
+  .wallet{display:flex;flex-direction:column;gap:6px}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+  .gallery-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .nft-row{display:flex;gap:8px;align-items:center}
+  footer{max-width:1200px;margin:18px auto;padding:12px;color:var(--muted);font-size:13px}
+  /* modal */
+  .modal-back{position:fixed;inset:0;background:rgba(6,8,15,0.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:60}
+  .modal{width:100%;max-width:760px;background:white;border-radius:12px;padding:14px;box-shadow:0 20px 60px rgba(2,6,23,0.4)}
+  .row-inline{display:flex;gap:8px;align-items:center}
+  .small{font-size:13px;color:var(--muted)}
+  .vip-badge{background:linear-gradient(90deg,#ffd166,#ff8a00);color:#241912;padding:6px 10px;border-radius:999px;font-weight:700}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" style="background:white;border-radius:8px;padding:6px"><rect width="24" height="24" rx="6" fill="#00558F"/><text x="12" y="16" font-size="10" text-anchor="middle" fill="white" font-family="Arial">COIN</text></svg>
+    <div>
+      <h1>COIN EU — Marketplace NFT de Prendas</h1>
+      <div style="font-size:12px;opacity:0.9">Prendas físicas + NFTs (VIP, avatares, descuentos) — demo local</div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <div class="small" id="walletLabel">Cartera: <span class="mono" id="activeWallet">WALLET-EST-1</span></div>
+    <button onclick="openWalletManager()">Carteras</button>
+    <button onclick="openMyNFTs()">Mis NFTs</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="hero">
+    <div class="left">
+      <h2>Edición limitada — COIN EU x Demo</h2>
+      <p class="muted">Colección cápsula: polo, camiseta, jeans y buzo. Cada NFT puede incluir acceso VIP a eventos, ítem digital para avatar y descuentos exclusivos para la tienda.</p>
+      <div class="searchbar">
+        <input id="searchInput" placeholder="Buscar prenda, 'jeans', 'VIP'..." />
+        <select id="filterType">
+          <option value="all">Todos los tipos</option>
+          <option value="physical">Físicos</option>
+          <option value="digital">Digital</option>
+        </select>
+        <button class="primary" onclick="applyFilters()">Buscar</button>
+      </div>
+    </div>
+    <div style="width:220px;text-align:right">
+      <div class="card">
+        <div style="font-size:13px">Saldo (demo)</div>
+        <div style="font-size:20px;font-weight:700">€ <span id="walletBalance">0</span></div>
+        <div class="small muted" style="margin-top:8px">Usado solo para la simulación</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="main">
+    <!-- filtros / colecciones -->
+    <aside class="card">
+      <div class="filter-title">Colecciones</div>
+      <div class="tags">
+        <button class="tag" onclick="filterByCollection('coleccion-prendas')">COIN EU — Prendas</button>
+        <button class="tag" onclick="filterByCollection('vip')">VIP</button>
+        <button class="tag" onclick="filterByCollection('avatar')">Avatar</button>
+        <button class="tag" onclick="filterByCollection('descuento')">Descuento</button>
+      </div>
+
+      <div style="margin-top:12px">
+        <div class="filter-title">Orden</div>
+        <select id="orderSelect" onchange="renderCatalog()">
+          <option value="default">Popular (demo)</option>
+          <option value="price-asc">Precio asc.</option>
+          <option value="price-desc">Precio desc.</option>
+        </select>
+      </div>
+
+      <div style="margin-top:12px">
+        <div class="filter-title">Acerca</div>
+        <div class="small muted">Esta demo simula mint, propiedad y transferencia de NFTs. No hay conexión a blockchain real y no representa valor económico.</div>
+      </div>
+    </aside>
+
+    <!-- catálogo -->
+    <main>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><strong>Nueva colección — COIN EU</strong><div class="small muted">Prendas destacadas</div></div>
+          <div class="small muted">4 productos</div>
+        </div>
+
+        <div style="margin-top:12px" id="catalog" class="collection">
+          <!-- cards renderizadas por JS -->
+        </div>
+      </div>
+
+      <div style="margin-top:14px" class="card">
+        <strong>Cómo funciona (resumen)</strong>
+        <ol style="margin-top:8px" class="small muted">
+          <li>Elige una prenda y selecciona el tipo de NFT (VIP, Avatar, Descuento).</li>
+          <li>Haz clic en <em>Mintear NFT</em> — se genera tokenId, metadata y huella SHA-256 localmente.</li>
+          <li>Puedes descargar metadata/imagen, transferir NFT a otra cartera o exponer la etiqueta visual.</li>
+        </ol>
+      </div>
+    </main>
+
+    <!-- lateral derecha: estado y visualización -->
+    <aside class="aside-right">
+      <div class="card wallet">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><strong>Estado</strong><div class="small muted">NFTs totales <span id="nftCount">0</span></div></div>
+          <div><button class="ghost" onclick="exportState()">Exportar</button></div>
+        </div>
+        <div style="margin-top:10px">
+          <div class="small muted">Carteras</div>
+          <div id="walletsList" style="margin-top:8px"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong>Vista rápida / Acciones</strong>
+        <div id="inspectArea" style="margin-top:10px" class="small muted">Selecciona un NFT para ver acciones</div>
+      </div>
+
+      <div class="card">
+        <strong>Mis NFTs</strong>
+        <div id="myNFTs" style="margin-top:10px" class="small muted">—</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<footer>
+  Demo local — privacidad: no uses datos personales reales. Este prototipo NO conecta con blockchains públicas. Si quieres versión con QR escaneable o integración de pagos simulado, lo añadimos.
+</footer>
+
+<!-- Modal: Minteo / Detalle -->
+<div id="modalBack" class="modal-back" role="dialog" aria-hidden="true">
+  <div class="modal" role="document" aria-labelledby="modalTitle">
+    <h3 id="modalTitle">Mintear NFT</h3>
+    <div class="small muted" id="modalSub">—</div>
+    <form id="mintFormModal" onsubmit="event.preventDefault(); confirmMint();">
+      <div style="display:grid;grid-template-columns:1fr 180px;gap:10px;margin-top:12px">
+        <div>
+          <label class="small">Tipo de NFT</label>
+          <select id="mintType">
+            <option value="vip">Acceso VIP (evento + early drops)</option>
+            <option value="avatar">Prenda digital para avatar</option>
+            <option value="discount">Descuento exclusivo</option>
+          </select>
+
+          <label class="small" style="margin-top:8px">Precio (demo €)</label>
+          <input id="mintPrice" type="number" min="0" value="10" />
+
+          <label class="small" style="margin-top:8px">Cantidad (simulada)</label>
+          <input id="mintQty" type="number" min="1" value="1" />
+
+          <label class="small" style="margin-top:8px">Cartera destino</label>
+          <select id="mintOwner"></select>
+
+        </div>
+        <div>
+          <div id="modalImagePreview" style="width:100%;height:220px;background:#fbfcfd;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden"></div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+        <button type="button" class="ghost" onclick="closeModal()">Cancelar</button>
+        <button type="submit" class="primary">Mintear NFT</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+/* ======================================================
+   Marketplace NFT de prendas — Demo local  (TODO en 1 archivo)
+   - Requiere el archivo de imagen con las 4 prendas nombrado:
+     "prendas-catalogo.png" en la misma carpeta que este HTML.
+   - Funciona 100% en el navegador; usa localStorage.
+   - No conecta con blockchains reales.
+   ====================================================== */
+
+/* ---------- Datos base: productos (4 cortes de una misma imagen) ---------- */
+/* Asegúrate de colocar la imagen "prendas-catalogo.png" en la misma carpeta. */
+const IMAGE_SRC = "prendas-catalogo.png";
+
+/* Productos: cada uno define el slice index (0..3) que corresponde a
+   una sección horizontal de la imagen compuesta (imagen con 4 items). */
+const PRODUCTS = [
+  { id:"P-POLO", name:"Polo Human Eng", type:"physical", price:45, desc:"Polo edición capsule COIN EU", sliceIndex:0, tags:["prenda","vip"] },
+  { id:"P-CAMISETA", name:"Camiseta Human Eng (modelo)", type:"physical", price:35, desc:"Camiseta premium fit", sliceIndex:1, tags:["prenda","avatar"] },
+  { id:"P-JEANS", name:"Jeans Denim Vintage", type:"physical", price:65, desc:"Jeans lavado vintage", sliceIndex:2, tags:["prenda","descuento"] },
+  { id:"P-BUZO", name:"Buzo Human Eng", type:"physical", price:55, desc:"Buzo con capucha y logo", sliceIndex:3, tags:["prenda","vip"] }
+];
+
+/* ---------- Estado local ---------- */
+const LSK = "coin_eu_nft_demo_v1";
+let state = { nfts: [], wallets: [], orders: [] };
+
+/* ---------- Utilidades: UUID v4 y SHA-256 ---------- */
+function uuidv4(){
+  const r = crypto.getRandomValues(new Uint8Array(16));
+  r[6] = (r[6] & 0x0f) | 0x40;
+  r[8] = (r[8] & 0x3f) | 0x80;
+  const s = [...r].map(b=>b.toString(16).padStart(2,"0")).join("");
+  return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20)}`;
+}
+async function sha256Hex(str){
+  const data = new TextEncoder().encode(str);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+
+/* ---------- Inicialización de estado ---------- */
+function saveState(){ localStorage.setItem(LSK, JSON.stringify(state)); }
+function loadState(){
+  const raw = localStorage.getItem(LSK);
+  if(!raw){
+    // inicializar carteras demo
+    state.wallets = [
+      { id:"WALLET-ADM", name:"Cartera: COIN EU (Admin)", balance:0 },
+      { id:"WALLET-EST-1", name:"Cartera: Usuario Demo", balance:100 },
+      { id:"WALLET-VIP", name:"Cartera: VIP Club", balance:50 }
+    ];
+    state.nfts = [];
+    state.orders = [];
+    saveState();
+  } else {
+    try{ state = JSON.parse(raw); } catch(e){ console.warn("error parse state", e); state = { nfts:[], wallets:[], orders:[] }; saveState(); }
+  }
+}
+
+/* ---------- Render UI básicos ---------- */
+const catalogDiv = document.getElementById("catalog");
+const walletsList = document.getElementById("walletsList");
+const activeWalletLabel = document.getElementById("activeWallet");
+const walletBalanceEl = document.getElementById("walletBalance");
+const nftCountEl = document.getElementById("nftCount");
+const inspectArea = document.getElementById("inspectArea");
+const myNFTsDiv = document.getElementById("myNFTs");
+
+let activeWallet = null;
+let imageMaster = new Image();
+imageMaster.src = IMAGE_SRC; // carga la imagen principal
+// si falla la carga, avisamos
+imageMaster.onerror = ()=>{ alert("No encontré el archivo 'prendas-catalogo.png'. Coloca la imagen en la misma carpeta que este HTML y recarga la página."); };
+
+/* Construye la galería a partir de PRODUCTS */
+function renderCatalog(){
+  catalogDiv.innerHTML = "";
+  // ordenar si hace falta
+  const order = document.getElementById("orderSelect")?.value || "default";
+  let list = [...PRODUCTS];
+  if(order === "price-asc") list.sort((a,b)=>a.price-b.price);
+  if(order === "price-desc") list.sort((a,b)=>b.price-a.price);
+  // búsqueda
+  const q = (document.getElementById("searchInput")?.value || "").toLowerCase();
+  if(q) list = list.filter(p => p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q) || p.tags.join(" ").includes(q));
+  list.forEach(product=>{
+    const card = document.createElement("div"); card.className = "product";
+    // media: recortaremos la imagen con background position (cada slice = 25%)
+    const media = document.createElement("div"); media.className="media";
+    // crear un elemento img con data de la imagen completa, pero mostrar con object-fit; para el crop real usaremos canvas al mintear
+    const img = document.createElement("img");
+    img.alt = product.name;
+    img.src = IMAGE_SRC;
+    img.style.objectFit = "cover";
+    // para visual: recortar por CSS usando object-position: x%
+    img.style.objectPosition = `${product.sliceIndex*25 + 12.5}% center`;
+    img.style.width = "400%"; // agrandamos para simular crop
+    media.appendChild(img);
+
+    const body = document.createElement("div"); body.className="prod-body";
+    body.innerHTML = `<div><div class="prod-title">${product.name}</div><div class="muted">${product.desc}</div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="price">€ ${product.price}</div>
+        <div class="tags"><div class="tag">${product.tags.join(" • ")}</div></div>
+      </div>
+      <div class="controls">
+        <button class="primary" onclick='openMintModal("${product.id}")'>Mintear NFT</button>
+        <button class="ghost" onclick='quickPreview("${product.id}")'>Vista rápida</button>
+      </div>`;
+    card.appendChild(media); card.appendChild(body);
+    catalogDiv.appendChild(card);
+  });
+}
+
+/* ---------- Filtros ---------- */
+function applyFilters(){ renderCatalog(); }
+function filterByCollection(tag){ document.getElementById("searchInput").value = tag; renderCatalog(); }
+
+/* ---------- Wallets UI ---------- */
+function renderWallets(){
+  walletsList.innerHTML = "";
+  state.wallets.forEach(w=>{
+    const el = document.createElement("div");
+    el.style.display = "flex"; el.style.justifyContent="space-between"; el.style.alignItems="center"; el.style.marginBottom="6px";
+    el.innerHTML = `<div style="font-size:13px">${w.name} <div class="small muted mono">${w.id}</div></div>
+      <div style="text-align:right"><div class="small">€ ${w.balance}</div><div style="margin-top:6px"><button class="ghost" onclick="selectWallet('${w.id}')">Usar</button></div></div>`;
+    walletsList.appendChild(el);
+  });
+  if(!activeWallet) { activeWallet = state.wallets[1]?.id || state.wallets[0]?.id; }
+  activeWalletLabel.textContent = activeWallet;
+  const w = state.wallets.find(x=>x.id===activeWallet);
+  walletBalanceEl.textContent = w? w.balance : "0";
+  nftCountEl.textContent = state.nfts.length;
+  // opciones de minteo (select)
+  const mintOwner = document.getElementById("mintOwner");
+  if(mintOwner){
+    mintOwner.innerHTML = state.wallets.map(w=>`<option value="${w.id}">${w.name}</option>`).join("");
+    mintOwner.value = activeWallet;
+  }
+  // lista mis NFTs
+  renderMyNFTs();
+}
+
+function selectWallet(id){
+  activeWallet = id;
+  saveState();
+  renderWallets();
+}
+
+/* abrir gestor de carteras (modal simple) */
+function openWalletManager(){
+  const name = prompt("Nombre nueva cartera (ej: Cliente VIP)", "Cartera nueva");
+  if(name){
+    const id = "WALLET-"+Math.random().toString(36).slice(2,8).toUpperCase();
+    state.wallets.push({ id, name, balance:0 });
+    saveState(); renderWallets(); alert("Cartera creada: " + id);
+  }
+}
+
+/* ---------- Modal de minteo ---------- */
+const modalBack = document.getElementById("modalBack");
+const modalImagePreview = document.getElementById("modalImagePreview");
+function openMintModal(productId){
+  const product = PRODUCTS.find(p=>p.id===productId);
+  if(!product) return;
+  document.getElementById("modalTitle").textContent = `Mintear: ${product.name}`;
+  document.getElementById("modalSub").textContent = product.desc + " — € " + product.price;
+  document.getElementById("mintPrice").value = product.price;
+  document.getElementById("mintQty").value = 1;
+  // set owner select
+  document.getElementById("mintOwner").innerHTML = state.wallets.map(w=>`<option value="${w.id}">${w.name}</option>`).join("");
+  document.getElementById("mintOwner").value = activeWallet || state.wallets[0].id;
+  // preview: recortar la imagenMaster al sliceIndex
+  modalImagePreview.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center"><img src="${IMAGE_SRC}" style="width:400%;object-fit:cover;object-position:${product.sliceIndex*25 + 12.5}% center;max-height:100%"></div>`;
+  // almacenar en dataset
+  modalBack.dataset.product = productId;
+  modalBack.style.display = "flex";
+  modalBack.setAttribute("aria-hidden","false");
+}
+function closeModal(){ modalBack.style.display = "none"; modalBack.setAttribute("aria-hidden","true"); modalBack.dataset.product = ""; }
+
+/* Confirmar mint: generamos metadata, imagen recortada, fingerprint y creamos el NFT local */
+async function confirmMint(){
+  const productId = modalBack.dataset.product;
+  const product = PRODUCTS.find(p=>p.id===productId);
+  if(!product) return alert("Producto inválido");
+  const type = document.getElementById("mintType").value;
+  const price = Number(document.getElementById("mintPrice").value || product.price);
+  const qty = Math.max(1, Number(document.getElementById("mintQty").value || 1));
+  const owner = document.getElementById("mintOwner").value || activeWallet;
+  // Simular pago: restar del wallet (demo)
+  const w = state.wallets.find(x=>x.id===owner);
+  const total = price * qty;
+  if(w.balance < total){ if(!confirm(`Saldo insuficiente (€ ${w.balance}). ¿Aceptar minteo igual (saldo negativo permitido en demo)?`)) return; }
+  // para cada qty, generamos un NFT
+  for(let i=0;i<qty;i++){
+    const tokenId = uuidv4();
+    // generar imagen recortada usando canvas a partir de imageMaster
+    const imgDataURL = await cropProductImage(product.sliceIndex);
+    const metadata = {
+      tokenId,
+      productId: product.id,
+      name: product.name,
+      description: product.desc,
+      type: type,
+      price: price,
+      image: imgDataURL,
+      issuedAt: new Date().toISOString(),
+      issuer: "COIN EU (demo)"
+    };
+    const fingerprint = await sha256Hex(JSON.stringify(metadata));
+    const nft = { id: tokenId, owner, metadata, fingerprint, createdAt: new Date().toISOString() };
+    state.nfts.push(nft);
+    // registrar orden (simulado)
+    state.orders.push({ orderId: "ORD-"+Math.random().toString(36).slice(2,8).toUpperCase(), tokenId, owner, price, ts: new Date().toISOString() });
+    // ajustar balance
+    w.balance = (w.balance || 0) - price;
+  }
+  saveState();
+  renderCatalog(); renderWallets();
+  closeModal();
+  alert("NFT(s) minteado(s) y asignados a " + owner + ". Revisa 'Mis NFTs' o la vista rápida.");
+}
+
+/* Recorta la imagen original en 4 secciones horizontales y devuelve dataURL (PNG) del sliceIndex (0..3) */
+function cropProductImage(sliceIndex){
+  return new Promise((resolve, reject) => {
+    // si la imagen no ha cargado aún, esperar
+    if(!imageMaster.complete || imageMaster.naturalWidth === 0){
+      imageMaster.onload = () => cropProductImage(sliceIndex).then(resolve).catch(reject);
+      imageMaster.onerror = () => reject(new Error("Error cargando la imagen principal."));
+      return;
+    }
+    // dimensiones
+    const w = imageMaster.naturalWidth;
+    const h = imageMaster.naturalHeight;
+    const sliceW = Math.floor(w / 4);
+    const sx = sliceIndex * sliceW;
+    // canvas de salida (escala a 1200x1200 máximo conservando proporción)
+    const outW = 1200;
+    const outH = Math.min(1200, Math.floor(h * (outW / sliceW)));
+    const canvas = document.createElement("canvas");
+    canvas.width = outW; canvas.height = outH;
+    const ctx = canvas.getContext("2d");
+    // dibujar la porción
+    ctx.drawImage(imageMaster, sx, 0, sliceW, h, 0, 0, outW, outH);
+    // agregar pequeño sello/etiqueta con token type si quieres (opcional)
+    resolve(canvas.toDataURL("image/png"));
+  });
+}
+
+/* Vista rápida: muestra un modal tipo inspect en la columna derecha */
+function quickPreview(productId){
+  const product = PRODUCTS.find(p=>p.id===productId);
+  const html = `<div style="display:flex;gap:8px">
+    <div style="width:120px;height:120px;overflow:hidden;border-radius:8px">
+      <img src="${IMAGE_SRC}" style="width:400%;object-fit:cover;object-position:${product.sliceIndex*25 + 12.5}% center">
+    </div>
+    <div style="flex:1">
+      <div style="font-weight:700">${product.name}</div>
+      <div class="muted" style="margin-top:6px">${product.desc}</div>
+      <div style="margin-top:8px"><strong>€ ${product.price}</strong></div>
+      <div style="margin-top:8px" class="gallery-actions">
+        <button class="primary" onclick='openMintModal("${product.id}")'>Mintear NFT</button>
+        <button class="ghost" onclick='showProductDetails("${product.id}")'>Detalles</button>
+      </div>
+    </div>
+  </div>`;
+  inspectArea.innerHTML = html;
+}
+
+/* Mostrar detalles y opciones para un NFT existente (por token id) */
+function showNFTInspect(nft){
+  const image = `<div style="width:160px;height:160px;overflow:hidden;border-radius:8px"><img src="${nft.metadata.image}" style="width:100%;height:100%;object-fit:cover"></div>`;
+  const html = `<div style="display:flex;gap:10px;align-items:flex-start">
+    ${image}
+    <div style="flex:1">
+      <div style="font-weight:700">${nft.metadata.name}</div>
+      <div class="mono small muted">${nft.id}</div>
+      <div style="margin-top:6px">${nft.metadata.description}</div>
+      <div style="margin-top:6px"><small class="muted">Huella SHA-256:</small><div class="mono" style="font-size:12px">${nft.fingerprint}</div></div>
+      <div style="margin-top:8px" class="gallery-actions">
+        <button class="primary" onclick='downloadMetadata("${nft.id}")'>Descargar metadata</button>
+        <button class="ghost" onclick='downloadImage("${nft.id}")'>Descargar imagen</button>
+        <button class="ghost" onclick='transferPrompt("${nft.id}")'>Transferir</button>
+      </div>
+    </div>
+  </div>`;
+  inspectArea.innerHTML = html;
+}
+
+/* Mostrar detalles de producto (no mint) */
+function showProductDetails(productId){
+  const p = PRODUCTS.find(x=>x.id===productId);
+  if(!p) return;
+  inspectArea.innerHTML = `<div><strong>${p.name}</strong><div class="small muted">${p.desc}</div><div style="margin-top:8px">Tags: ${p.tags.join(", ")}</div><div style="margin-top:8px"><button class="primary" onclick='openMintModal("${p.id}")'>Mintear ahora</button></div></div>`;
+}
+
+/* ---------- Operaciones sobre NFTs ---------- */
+/* Descargar metadata */
+function downloadJSON(filename, obj){
+  const blob = new Blob([JSON.stringify(obj,null,2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+function downloadMetadata(tokenId){
+  const nft = state.nfts.find(n=>n.id===tokenId);
+  if(!nft) return alert("NFT no encontrado");
+  const pkg = { tokenId: nft.id, owner: nft.owner, fingerprint: nft.fingerprint, metadata: nft.metadata };
+  downloadJSON(`${tokenId}_metadata.json`, pkg);
+}
+/* Descargar imagen PNG */
+function downloadImage(tokenId){
+  const nft = state.nfts.find(n=>n.id===tokenId);
+  if(!nft) return alert("NFT no encontrado");
+  fetch(nft.metadata.image).then(r=>r.blob()).then(blob=>{
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = `${tokenId}.png`; a.click();
+    URL.revokeObjectURL(url);
+  });
+}
+/* Transferir (simulado) */
+function transferPrompt(tokenId){
+  const nft = state.nfts.find(n=>n.id===tokenId);
+  if(!nft) return alert("NFT no encontrado");
+  const dest = prompt("ID de cartera destino (ej: WALLET-VIP). Consulta la lista de carteras a la derecha.", "");
+  if(!dest) return;
+  // crear cartera si no existe
+  let target = state.wallets.find(w=>w.id === dest);
+  if(!target){ if(confirm("La cartera no existe. ¿Crear nueva?")){ target = { id:dest, name:"Cartera importada: "+dest, balance:0 }; state.wallets.push(target); } else return; }
+  nft.owner = dest;
+  saveState(); renderWallets(); renderMyNFTs(); alert("Transferencia simulada completa.");
+}
+
+/* ---------- Export/Import estado ---------- */
+function exportState(){
+  downloadJSON("coin_eu_state_export.json", state);
+}
+function importStateFile(file){
+  const reader = new FileReader();
+  reader.onload = ()=> {
+    try{
+      const obj = JSON.parse(reader.result);
+      if(confirm("Sobrescribir estado local con el archivo importado? Esto reemplazará carteras y NFTs locales.")){
+        state = obj;
+        saveState(); renderWallets(); renderCatalog(); alert("Importado.");
+      }
+    }catch(e){ alert("Error parsing JSON: " + e.message); }
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- Mostrar Mis NFTs (propietario actual) ---------- */
+function renderMyNFTs(){
+  const my = state.nfts.filter(n=>n.owner === activeWallet);
+  myNFTsDiv.innerHTML = my.length ? my.map(n=>`<div style="margin-bottom:6px"><strong>${n.metadata.name}</strong> <div class="mono small muted">${n.id.slice(0,10)}</div><div style="margin-top:6px"><button class="ghost" onclick='showNFTInspectById("${n.id}")'>Ver</button></div></div>`).join("") : "<div class='small muted'>Aún no posee NFTs.</div>";
+}
+
+/* helper para mostrar inspect por id */
+function showNFTInspectById(id){ const n = state.nfts.find(x=>x.id===id); if(n) showNFTInspect(n); }
+
+/* ---------- Inicialización final ---------- */
+loadState();
+renderCatalog();
+renderWallets();
+renderMyNFTs();
+
+/* ---------- Funciones auxiliares expuestas al global para botones inline ---------- */
+window.openMintModal = openMintModal;
+window.quickPreview = quickPreview;
+window.openWalletManager = openWalletManager;
+window.openMyNFTs = ()=>{ alert("Revisa la columna derecha bajo 'Mis NFTs' — desplázate para verlos."); };
+window.downloadMetadata = downloadMetadata;
+window.downloadImage = downloadImage;
+window.transferPrompt = transferPrompt;
+window.exportState = exportState;
+window.showNFTInspectById = showNFTInspectById;
+window.selectWallet = selectWallet;
+
+/* ---------- Guardar estado antes de unload ---------- */
+window.addEventListener("beforeunload", ()=>saveState());
+
+/* ---------- Drag & Drop import (opcional) ---------- */
+window.addEventListener("dragover", e=>e.preventDefault());
+window.addEventListener("drop", e=>{
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if(f && f.name.endsWith(".json")) importStateFile(f);
+});
+</script>
+</body>
+</html>
